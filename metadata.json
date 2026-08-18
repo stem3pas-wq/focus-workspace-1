@@ -1,0 +1,8 @@
+{
+  "name": "focus workspace ",
+  "description": "An all-in-one focus workspace containing a customizable Pomodoro timer, integrated task manager, interactive timeline scheduler, historical session logger, dynamic reporting graphs, and comprehensive productivity settings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
