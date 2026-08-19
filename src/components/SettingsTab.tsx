@@ -83,8 +83,10 @@ export default function SettingsTab({
     try {
       const res = await googleSignIn();
       if (res) setAuthUser(res.user);
-    } catch (err) {
-      console.error('Sign in error:', err);
+    } catch (err: any) {
+      if (err?.code !== 'auth/popup-closed-by-user' && err?.code !== 'auth/cancelled-popup-request') {
+        console.warn('Sign in notice:', err);
+      }
     } finally {
       setIsSigningIn(false);
     }

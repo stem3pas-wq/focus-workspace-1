@@ -13,6 +13,7 @@ import {
   Eye, 
   EyeOff, 
   ChevronLeft, 
+  ChevronRight,
   Calendar, 
   CheckSquare, 
   BookOpen, 
@@ -199,9 +200,22 @@ export function AuthModal({
 
         {/* Auth Error Banner */}
         {authError && (
-          <div className="mx-6 mt-3 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2.5">
-            <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
-            <span className="font-semibold">{authError}</span>
+          <div className="mx-6 mt-3 p-3 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs flex flex-col gap-2">
+            <div className="flex items-start gap-2.5">
+              <AlertCircle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0 mt-0.5" />
+              <span className="font-semibold">{authError}</span>
+            </div>
+            {authError.includes('Google') && (
+              <button
+                type="button"
+                onClick={handleGoogleAuth}
+                disabled={isLoading}
+                className="mt-1 self-start px-3 py-1.5 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100 font-bold text-[11px] flex items-center gap-1.5 shadow-xs hover:bg-neutral-50 transition-all cursor-pointer"
+              >
+                <span>Continue with Google</span>
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            )}
           </div>
         )}
 

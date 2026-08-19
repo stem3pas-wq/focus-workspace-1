@@ -65,6 +65,7 @@ import {
   getDriveJournalConfig
 } from '../services/googleDriveApi';
 import { GoogleDriveJournalModal } from './GoogleDriveJournalModal';
+import { getAccessToken, googleSignIn } from '../lib/googleAuth';
 
 interface JournalTabProps {
   entries: JournalEntry[];
@@ -327,6 +328,15 @@ export default function JournalTab({
 
   // Google Drive Single Entry Export Handler
   const handleExportEntryToDrive = async (entry: JournalEntry, format: 'markdown' | 'txt' | 'json' | 'doc' = exportDriveFormat) => {
+    let token = await getAccessToken();
+    if (!token) {
+      const authRes = await googleSignIn();
+      token = authRes?.accessToken || null;
+      if (!token) {
+        return;
+      }
+    }
+
     setIsExportingDriveId(entry.id);
     try {
       const res = await exportJournalEntryToGoogleDrive(entry, format, 'My Journal Backups');
@@ -358,6 +368,16 @@ export default function JournalTab({
       alert('No journal entries to export.');
       return;
     }
+
+    let token = await getAccessToken();
+    if (!token) {
+      const authRes = await googleSignIn();
+      token = authRes?.accessToken || null;
+      if (!token) {
+        return;
+      }
+    }
+
     setIsBatchExporting(true);
     try {
       const res = await exportAllJournalsToGoogleDrive(entries, exportDriveFormat, 'My Journal Backups');
@@ -373,10 +393,11 @@ export default function JournalTab({
     }
   };
 
-  // Auto-query Google Drive folder on initial load if configured
+  // Auto-query Google Drive folder on initial load if configured and token is present
   useEffect(() => {
     const config = getDriveJournalConfig();
-    if (config.autoSyncOnOpen) {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('google_access_token') : null;
+    if (config.autoSyncOnOpen && token) {
       syncAndIngestDriveEntries().then(res => {
         if (res.success && res.entries && res.entries.length > 0 && onImportEntries) {
           onImportEntries(res.entries);

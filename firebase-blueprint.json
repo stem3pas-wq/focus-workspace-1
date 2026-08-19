@@ -1,0 +1,74 @@
+{
+  "entities": {
+    "Journal": {
+      "title": "Journal",
+      "description": "User journal entry with personal reflections, focus logs, and Google Drive sync status",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who owns this journal entry"
+        },
+        "title": {
+          "type": "string",
+          "description": "The title of the journal entry"
+        },
+        "content": {
+          "type": "string",
+          "description": "The body content of the journal entry (plain text or markdown)"
+        },
+        "date": {
+          "type": "string",
+          "description": "ISO date string (YYYY-MM-DD) for the journal entry"
+        },
+        "mood": {
+          "type": "string",
+          "description": "Mood tag associated with the entry"
+        },
+        "syncedToDrive": {
+          "type": "boolean",
+          "description": "Whether this entry has been exported/synced to Google Drive"
+        },
+        "driveFileId": {
+          "type": "string",
+          "description": "Google Drive file ID if synced"
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp when the journal was created"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Timestamp when the journal was last updated"
+        }
+      },
+      "required": ["userId", "title", "content", "createdAt"]
+    },
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User profile and synchronization settings",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "description": "User email address"
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Last updated timestamp"
+        }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/journals/{journalId}": {
+      "schema": "Journal",
+      "description": "Collection of journal entries. Access restricted to the document owner (userId == request.auth.uid)."
+    },
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile and personal settings document."
+    }
+  }
+}

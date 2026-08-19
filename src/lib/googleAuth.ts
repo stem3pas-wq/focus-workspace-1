@@ -26,7 +26,7 @@ provider.setCustomParameters({
   access_type: 'offline',
 });
 
-let isSigningIn = false;
+let activeSignInPromise: Promise<{ user: User; accessToken: string } | null> | null = null;
 let cachedAccessToken: string | null = typeof window !== 'undefined' ? localStorage.getItem('google_access_token') : null;
 
 export const initAuth = (
@@ -54,23 +54,52 @@ export const initAuth = (
 };
 
 export const googleSignIn = async (): Promise<{ user: User; accessToken: string } | null> => {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Failed to get Google access token');
-    }
-
-    cachedAccessToken = credential.accessToken;
-    localStorage.setItem('google_access_token', cachedAccessToken);
-    return { user: result.user, accessToken: cachedAccessToken };
-  } catch (error: any) {
-    console.error('Google Sign-in error:', error);
-    throw error;
-  } finally {
-    isSigningIn = false;
+  if (activeSignInPromise) {
+    return activeSignInPromise;
   }
+
+  activeSignInPromise = (async () => {
+    try {
+      const result = await signInWithPopup(auth, provider);
+      const credential = GoogleAuthProvider.credentialFromResult(result);
+      if (!credential?.accessToken) {
+        throw new Error('Failed to get Google access token');
+      }
+
+      cachedAccessToken = credential.accessToken;
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('google_access_token', cachedAccessToken);
+      }
+      return { user: result.user, accessToken: cachedAccessToken };
+    } catch (error: any) {
+      const code = error?.code || '';
+      const msg = error?.message || '';
+
+      // User closed popup or another popup superseded it
+      if (
+        code === 'auth/popup-closed-by-user' ||
+        code === 'auth/cancelled-popup-request' ||
+        msg.includes('Pending promise was never set') ||
+        msg.includes('INTERNAL ASSERTION FAILED')
+      ) {
+        console.info('[Google Auth] Sign-in cancelled or closed.');
+        return null;
+      }
+
+      // Browser popup blocked
+      if (code === 'auth/popup-blocked') {
+        console.warn('[Google Auth] Sign-in popup was blocked by the browser. Please allow popups.');
+        return null;
+      }
+
+      console.error('Google Sign-in error:', error);
+      throw error;
+    } finally {
+      activeSignInPromise = null;
+    }
+  })();
+
+  return activeSignInPromise;
 };
 
 export const emailSignIn = async (
@@ -92,7 +121,9 @@ export const emailSignIn = async (
     }
     return { user, emailVerified: true };
   } catch (error: any) {
-    console.error('Email sign-in error:', error);
+    if (error?.code !== 'auth/operation-not-allowed') {
+      console.error('Email sign-in error:', error);
+    }
     throw error;
   }
 };
@@ -115,7 +146,9 @@ export const emailSignUp = async (
     await signOut(auth);
     return { user, emailVerified: false };
   } catch (error: any) {
-    console.error('Email sign-up error:', error);
+    if (error?.code !== 'auth/operation-not-allowed') {
+      console.error('Email sign-up error:', error);
+    }
     throw error;
   }
 };
@@ -177,6 +210,8 @@ export const formatAuthErrorMessage = (error: any): string => {
       return 'Network connection issue. Please check your internet connection.';
     case 'auth/too-many-requests':
       return 'Too many attempts. Access is temporarily disabled. Please try again later.';
+    case 'auth/operation-not-allowed':
+      return 'Email & Password authentication is not enabled for this project. Please continue with Google Sign-In.';
     default:
       return error.message || 'Authentication failed. Please verify your details.';
   }

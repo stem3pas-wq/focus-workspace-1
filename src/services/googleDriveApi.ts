@@ -103,15 +103,10 @@ export async function fetchJournalFromGoogleDrive(): Promise<{
 /**
  * Helper to ensure a valid Google OAuth access token with standard error handling.
  */
-async function requireAccessToken(): Promise<string> {
+export async function requireAccessToken(): Promise<string> {
   const token = await getAccessToken();
   if (!token) {
-    // Attempt sign-in if interactive
-    const authRes = await googleSignIn();
-    if (!authRes?.accessToken) {
-      throw new Error('Google Drive access token expired. Please re-authenticate under Settings > Integrations.');
-    }
-    return authRes.accessToken;
+    throw new Error('Google Drive access token not available. Please sign in with Google to enable Drive sync.');
   }
   return token;
 }
@@ -252,7 +247,10 @@ export async function listDriveJournalFiles(
 
     return { success: true, files };
   } catch (error: any) {
-    console.error('Error listing Drive journal files:', error);
+    const isTokenMissing = !localStorage.getItem('google_access_token');
+    if (!isTokenMissing) {
+      console.warn('[Google Drive] Listing files notice:', error?.message || error);
+    }
     return {
       success: false,
       files: getCachedDriveIndex(),
@@ -429,7 +427,10 @@ export async function syncAndIngestDriveEntries(): Promise<{
 
     return { success: true, entries };
   } catch (error: any) {
-    console.error('Error syncing Drive entries:', error);
+    const isTokenMissing = !localStorage.getItem('google_access_token');
+    if (!isTokenMissing) {
+      console.warn('[Google Drive] Syncing entries notice:', error?.message || error);
+    }
     return {
       success: false,
       entries: getCachedDriveEntries(),

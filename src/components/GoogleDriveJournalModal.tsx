@@ -96,12 +96,17 @@ export const GoogleDriveJournalModal: React.FC<GoogleDriveJournalModalProps> = (
   };
 
   const refreshFileList = async () => {
+    const token = await getAccessToken();
+    if (!token) {
+      // If not authenticated with Google Drive, keep cached index without popping errors
+      return;
+    }
     setIsLoadingFiles(true);
     try {
       const res = await listDriveJournalFiles();
       if (res.success && res.files) {
         setDriveFiles(res.files);
-      } else if (res.error) {
+      } else if (res.error && res.error !== 'Google Drive is not connected.') {
         showStatus('error', res.error);
       }
     } catch (err: any) {
@@ -120,6 +125,16 @@ export const GoogleDriveJournalModal: React.FC<GoogleDriveJournalModalProps> = (
     setIsSyncing(true);
     showStatus('info', 'Connecting to Google Drive & indexing entries...', 0);
     try {
+      let token = await getAccessToken();
+      if (!token) {
+        const authRes = await googleSignIn();
+        token = authRes?.accessToken || null;
+        if (!token) {
+          showStatus('error', 'Google Drive connection required.');
+          setIsSyncing(false);
+          return;
+        }
+      }
       const res = await syncAndIngestDriveEntries();
       if (res.success && res.entries.length > 0) {
         onImportEntries(res.entries);
@@ -148,6 +163,16 @@ export const GoogleDriveJournalModal: React.FC<GoogleDriveJournalModalProps> = (
     showStatus('info', `Exporting ${entries.length} journal entries to Google Drive...`, 0);
     let successCount = 0;
     try {
+      let token = await getAccessToken();
+      if (!token) {
+        const authRes = await googleSignIn();
+        token = authRes?.accessToken || null;
+        if (!token) {
+          showStatus('error', 'Google Drive connection required.');
+          setIsSyncing(false);
+          return;
+        }
+      }
       for (const entry of entries) {
         const res = await saveEntryToGoogleDrive(entry, config);
         if (res.success) successCount++;
